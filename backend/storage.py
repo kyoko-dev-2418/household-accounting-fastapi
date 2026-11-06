@@ -19,3 +19,20 @@ def create_expense(expense: ExpenseCreate) -> ExpenseResponse:
     next_id += 1
 
     return new_expense
+
+
+
+# def get_expenses() -> list[ ExpenseResponse]:
+#     return expenses
+
+
+
+def get_expenses(category: ExpenseCategory | None = None) -> list[ExpenseResponse]:
+    if category is None:
+        return expenses
+
+    return [
+        expense
+        for expense in expenses
+        if expense.category == category
+    ]

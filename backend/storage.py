@@ -19,3 +19,9 @@ def create_expense(expense: ExpenseCreate) -> ExpenseResponse:
     next_id += 1
 
     return new_expense
+
+
+
+def get_expenses() -> list[ ExpenseResponse]:
+
+    return expenses

@@ -7,6 +7,8 @@ export type CategoryValue =
 
 export type CategoryState = CategoryValue | "";
 
+
+
 export type ExpenseItem = {
   ID: number;
   day: string;

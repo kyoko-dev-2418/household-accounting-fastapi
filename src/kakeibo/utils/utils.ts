@@ -55,7 +55,7 @@ export const validate = ({ day, title, amount, category }: validateProps) => {
 };
 
 export const transformExpenses = (
-  list: ExpenseItem[],
+  list: ExpenseItem[]
 ): ExpenseDisplayItem[] => {
   const newList = list.map((expense) => {
     const jaCategory = categoryLabels[expense.category];

@@ -27,7 +27,7 @@ const Kakeibo = () => {
   const [loading, setLoading] = useState(false);
 
   const fetchExpenses = async (): Promise<ExpenseItem[]> => {
-    const res = await fetch("http://127.0.0.1:8000/expenses");
+    const res = await fetch("http://127.0.0.1:8000/expenses/");
     if (!res.ok) throw new Error(`fetchExpenses:${res.statusText}`);
     return res.json();
   };

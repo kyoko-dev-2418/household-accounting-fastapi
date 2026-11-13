@@ -50,7 +50,7 @@ const Kakeibo = () => {
   }, []);
 
   const saveExpense = async (FormatExpense: ExpenseFormItem) => {
-    if (expenseList === null || getLoading === true) return;
+    if (expenseList === null || getLoading === true||postLoading===true) return;
     try {
       setPostLoading(true);
       setPostError(null);

@@ -4,10 +4,13 @@ import { useKakeiboForm } from "../hooks/useKakeiboForm";
 
 type kakeiboFormProps = {
   saveExpense: (nextExpense: ExpenseFormItem) => void;
+  postError:string|null;
+  postLoading:boolean;
 };
 
 const KakeiboForm = ({
   saveExpense,
+  postError,postLoading
 }: kakeiboFormProps) => {
   const {
     title,
@@ -38,6 +41,8 @@ const KakeiboForm = ({
       setError={setError}
       saveExpense={saveExpense}
       resetForm={resetForm}
+      postError={postError}
+      postLoading={postLoading}
     />
   );
 };

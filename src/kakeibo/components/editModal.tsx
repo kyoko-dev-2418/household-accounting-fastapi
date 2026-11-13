@@ -6,12 +6,14 @@ type kakeiboFormProps = {
   handleEditingCancel: () => void;
   saveExpense: (nextExpense: ExpenseFormItem) => void;
   editingExpense: ExpenseItem | null;
+  postError:string|null;
+  postLoading:boolean
 };
 
 const EditModal = ({
   handleEditingCancel,
-  saveExpense,
-  editingExpense,
+  saveExpense,postError,
+  editingExpense,postLoading
 }: kakeiboFormProps) => {
   const {
     title,
@@ -31,7 +33,7 @@ const EditModal = ({
     <div className="kakeiboModal">
       <div className="kakeiboInner">
         <KakeiboFormField
-          key={editingExpense?.ID}
+          key={editingExpense?.id}
           title={title}
           setTitle={setTitle}
           day={day}
@@ -44,6 +46,8 @@ const EditModal = ({
           setError={setError}
           saveExpense={saveExpense}
           resetForm={resetForm}
+          postError={postError}
+          postLoading={postLoading}
         />
 
         {editingExpense !== null && (

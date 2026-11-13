@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./kakeibo.css";
 import type {
+  ExpenseDisplayItem,
   ExpenseFormItem,
   ExpenseItem,
   selectedCategoryType,
@@ -8,12 +9,9 @@ import type {
 import KakeiboForm from "../components/kakeiboForm";
 import ExpenseInputList from "../components/ExpenseInputList";
 import EditModal from "../components/editModal";
-import {
-  transformExpenses,
-  filteredExpenses,
-  getExpenseFromStorage,
-} from "../utils/utils";
+import { transformExpenses, filteredExpenses } from "../utils/utils";
 import { selectCategoryLabels } from "../constants/kakeiboConstants";
+import { addExpense, fetchExpenses } from "../api/kakeiboApi";
 
 const Kakeibo = () => {
   const [selectedCategory, setSelectedCategory] =
@@ -21,29 +19,73 @@ const Kakeibo = () => {
   const [editingExpense, setEditingExpense] = useState<ExpenseItem | null>(
     null,
   );
-  const [expenseList, setExpenseList] = useState<ExpenseItem[]>(() =>
-    getExpenseFromStorage(),
-  );
+  const [expenseList, setExpenseList] = useState<ExpenseItem[] | null>(null);
+  const [getError, setGetError] = useState<null | string>(null);
+  const [getLoading, setGetLoading] = useState(false);
+  const [postError, setPostError] = useState<null | string>(null);
+  const [postLoading, setPostLoading] = useState(false);
 
-  const saveExpense = (FormatExpense: ExpenseFormItem) => {
-    const nextExpenseList = editingExpense
-      ? expenseList.map((item) => {
-          return editingExpense.ID === item.ID
-            ? { ...FormatExpense, ID: editingExpense.ID }
+  useEffect(() => {
+    const expensesData = async () => {
+      try {
+        setGetLoading(true);
+        setGetError(null);
+
+        const data: ExpenseItem[] = await fetchExpenses();
+        setExpenseList(data);
+      } catch (error) {
+        if (error instanceof Error) {
+          setGetError(error.message);
+        } else {
+          setGetError(
+            "予想外のエラーが発生し、家計簿一覧の取得に失敗しました。",
+          );
+        }
+      } finally {
+        setGetLoading(false);
+      }
+    };
+
+    expensesData();
+  }, []);
+
+  const saveExpense = async (FormatExpense: ExpenseFormItem) => {
+    if (expenseList === null || getLoading === true||postLoading===true) return;
+    try {
+      setPostLoading(true);
+      setPostError(null);
+
+      if (editingExpense) {
+        const nextExpenseList = expenseList.map((item) => {
+          return editingExpense.id === item.id
+            ? { ...FormatExpense, id: editingExpense.id }
             : item;
-        })
-      : [...expenseList, { ...FormatExpense, ID: Date.now() }];
+        });
+        setExpenseList(nextExpenseList);
+        setEditingExpense(null);
+        localStorage.setItem("kakeibo", JSON.stringify(nextExpenseList));
+      }
 
-    setExpenseList(nextExpenseList);
-    setEditingExpense(null);
-    localStorage.setItem("kakeibo", JSON.stringify(nextExpenseList));
+      const data = await addExpense(FormatExpense);
+      setExpenseList([...expenseList, data]);
+    } catch (err) {
+      if (err instanceof Error) {
+        setGetError("保存が失敗しました。");
+      } else {
+        setGetError("予想外のエラーが発生し、保存が失敗しました。");
+      }
+    } finally {
+      setPostLoading(false);
+    }
   };
-
-  const expenseDisplayList = transformExpenses(expenseList);
-  const filterList = filteredExpenses(expenseDisplayList, selectedCategory);
-
-  const handleEditing = (ID: number) => {
-    const editItem = expenseList.find((expense) => expense.ID === ID);
+  const filterList = () => {
+    if (expenseList === null) return undefined;
+    const expenseDisplayList = transformExpenses(expenseList);
+    return filteredExpenses(expenseDisplayList, selectedCategory);
+  };
+  const handleEditing = (id: number) => {
+    if (expenseList === null || getLoading === true) return;
+    const editItem = expenseList.find((expense) => expense.id === id);
     if (editItem) {
       setEditingExpense(editItem);
     }
@@ -54,20 +96,24 @@ const Kakeibo = () => {
   };
 
   const handleDeleteItem = (id: number) => {
-    const newItem = expenseList.filter((item) => item.ID !== id);
+    if (expenseList === null || getLoading === true) return;
+    const newItem = expenseList.filter((item) => item.id !== id);
     localStorage.setItem("kakeibo", JSON.stringify(newItem));
     return setExpenseList(newItem);
   };
 
+  const list = filterList();
   return (
     <div className="expensePage">
       <h2>家計簿</h2>
+      {/* フォーム */}
       {editingExpense === null ? (
-        <KakeiboForm saveExpense={saveExpense} />
+        <KakeiboForm saveExpense={saveExpense} postError={postError} postLoading={postLoading} />
       ) : (
         <div style={{ height: "200px" }}></div>
       )}
 
+      {/* タグ */}
       {selectCategoryLabels.length > 0 &&
         selectCategoryLabels.map((label) => (
           <button key={label} onClick={() => setSelectedCategory(label)}>
@@ -75,10 +121,17 @@ const Kakeibo = () => {
           </button>
         ))}
 
-      {filterList.length > 0 ? (
-        filterList.map((item) => (
+      {/* リスト */}
+      {getLoading ? (
+        <p>読み込み中...</p>
+      ) : getError !== null ? (
+        <p>{getError}</p>
+      ) : !list ? (
+        <p>家計簿リストの取得に失敗しました</p>
+      ) : list.length > 0 ? (
+        list.map((item: ExpenseDisplayItem) => (
           <ExpenseInputList
-            key={item.ID}
+            key={item.id}
             item={item}
             handleEditing={handleEditing}
             handleDeleteItem={handleDeleteItem}
@@ -90,12 +143,15 @@ const Kakeibo = () => {
         </p>
       )}
 
+      {/* 編集フォーム */}
       {editingExpense !== null && (
         <EditModal
-          key={editingExpense?.ID}
+          key={editingExpense?.id}
           handleEditingCancel={handleEditingCancel}
           editingExpense={editingExpense}
           saveExpense={saveExpense}
+          postError={postError}
+          postLoading={postLoading}
         />
       )}
     </div>

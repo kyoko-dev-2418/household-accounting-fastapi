@@ -9,12 +9,9 @@ import type {
 import KakeiboForm from "../components/kakeiboForm";
 import ExpenseInputList from "../components/ExpenseInputList";
 import EditModal from "../components/editModal";
-import {
-  transformExpenses,
-  filteredExpenses,
-  // getExpenseFromStorage,
-} from "../utils/utils";
+import { transformExpenses, filteredExpenses } from "../utils/utils";
 import { selectCategoryLabels } from "../constants/kakeiboConstants";
+import { addExpense, fetchExpenses } from "../api/kakeiboApi";
 
 const Kakeibo = () => {
   const [selectedCategory, setSelectedCategory] =
@@ -23,59 +20,72 @@ const Kakeibo = () => {
     null,
   );
   const [expenseList, setExpenseList] = useState<ExpenseItem[] | null>(null);
-  const [error, setError] = useState<null | string>(null);
-  const [loading, setLoading] = useState(false);
-
-  const fetchExpenses = async (): Promise<ExpenseItem[]> => {
-    const res = await fetch("http://127.0.0.1:8000/expenses/");
-    if (!res.ok) throw new Error(`fetchExpenses:${res.statusText}`);
-    return res.json();
-  };
+  const [getError, setGetError] = useState<null | string>(null);
+  const [getLoading, setGetLoading] = useState(false);
+  const [postError, setPostError] = useState<null | string>(null);
+  const [postLoading, setPostLoading] = useState(false);
 
   useEffect(() => {
     const expensesData = async () => {
       try {
-        setLoading(true);
-        setError(null);
+        setGetLoading(true);
+        setGetError(null);
 
         const data: ExpenseItem[] = await fetchExpenses();
         setExpenseList(data);
       } catch (error) {
         if (error instanceof Error) {
-          setError(error.message);
+          setGetError(error.message);
         } else {
-          setError("予想外のエラーが発生し、家計簿一覧の取得に失敗しました。");
+          setGetError(
+            "予想外のエラーが発生し、家計簿一覧の取得に失敗しました。",
+          );
         }
       } finally {
-        setLoading(false);
+        setGetLoading(false);
       }
     };
 
     expensesData();
   }, []);
 
-  const saveExpense = (FormatExpense: ExpenseFormItem) => {
-    if (expenseList === null || loading === true) return;
-    const nextExpenseList = editingExpense
-      ? expenseList.map((item) => {
-          return editingExpense.ID === item.ID
-            ? { ...FormatExpense, ID: editingExpense.ID }
-            : item;
-        })
-      : [...expenseList, { ...FormatExpense, ID: Date.now() }];
+  const saveExpense = async (FormatExpense: ExpenseFormItem) => {
+    if (expenseList === null || getLoading === true) return;
+    try {
+      setPostLoading(true);
+      setPostError(null);
 
-    setExpenseList(nextExpenseList);
-    setEditingExpense(null);
-    localStorage.setItem("kakeibo", JSON.stringify(nextExpenseList));
+      if (editingExpense) {
+        const nextExpenseList = expenseList.map((item) => {
+          return editingExpense.id === item.id
+            ? { ...FormatExpense, id: editingExpense.id }
+            : item;
+        });
+        setExpenseList(nextExpenseList);
+        setEditingExpense(null);
+        localStorage.setItem("kakeibo", JSON.stringify(nextExpenseList));
+      }
+
+      const data = await addExpense(FormatExpense);
+      setExpenseList([...expenseList, data]);
+    } catch (err) {
+      if (err instanceof Error) {
+        setGetError("保存が失敗しました。");
+      } else {
+        setGetError("予想外のエラーが発生し、保存が失敗しました。");
+      }
+    } finally {
+      setPostLoading(false);
+    }
   };
   const filterList = () => {
     if (expenseList === null) return undefined;
     const expenseDisplayList = transformExpenses(expenseList);
     return filteredExpenses(expenseDisplayList, selectedCategory);
   };
-  const handleEditing = (ID: number) => {
-    if (expenseList === null || loading === true) return;
-    const editItem = expenseList.find((expense) => expense.ID === ID);
+  const handleEditing = (id: number) => {
+    if (expenseList === null || getLoading === true) return;
+    const editItem = expenseList.find((expense) => expense.id === id);
     if (editItem) {
       setEditingExpense(editItem);
     }
@@ -86,8 +96,8 @@ const Kakeibo = () => {
   };
 
   const handleDeleteItem = (id: number) => {
-    if (expenseList === null || loading === true) return;
-    const newItem = expenseList.filter((item) => item.ID !== id);
+    if (expenseList === null || getLoading === true) return;
+    const newItem = expenseList.filter((item) => item.id !== id);
     localStorage.setItem("kakeibo", JSON.stringify(newItem));
     return setExpenseList(newItem);
   };
@@ -98,7 +108,7 @@ const Kakeibo = () => {
       <h2>家計簿</h2>
       {/* フォーム */}
       {editingExpense === null ? (
-        <KakeiboForm saveExpense={saveExpense} />
+        <KakeiboForm saveExpense={saveExpense} postError={postError} postLoading={postLoading} />
       ) : (
         <div style={{ height: "200px" }}></div>
       )}
@@ -112,16 +122,16 @@ const Kakeibo = () => {
         ))}
 
       {/* リスト */}
-      {loading ? (
+      {getLoading ? (
         <p>読み込み中...</p>
-      ) : error !== null ? (
-        <p>{error}</p>
+      ) : getError !== null ? (
+        <p>{getError}</p>
       ) : !list ? (
         <p>家計簿リストの取得に失敗しました</p>
       ) : list.length > 0 ? (
         list.map((item: ExpenseDisplayItem) => (
           <ExpenseInputList
-            key={item.ID}
+            key={item.id}
             item={item}
             handleEditing={handleEditing}
             handleDeleteItem={handleDeleteItem}
@@ -136,10 +146,12 @@ const Kakeibo = () => {
       {/* 編集フォーム */}
       {editingExpense !== null && (
         <EditModal
-          key={editingExpense?.ID}
+          key={editingExpense?.id}
           handleEditingCancel={handleEditingCancel}
           editingExpense={editingExpense}
           saveExpense={saveExpense}
+          postError={postError}
+          postLoading={postLoading}
         />
       )}
     </div>

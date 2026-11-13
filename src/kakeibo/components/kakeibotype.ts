@@ -10,7 +10,7 @@ export type CategoryState = CategoryValue | "";
 
 
 export type ExpenseItem = {
-  ID: number;
+  id: number;
   day: string;
   title: string;
   amount: number;
@@ -26,7 +26,7 @@ export type ExpenseFormItem = {
 export type JapaneseCategory = "食費" | "交通費" | "教養" | "娯楽" | "その他";
 
 export type ExpenseDisplayItem = {
-  ID: number;
+  id: number;
   day: string;
   title: string;
   amount: number;

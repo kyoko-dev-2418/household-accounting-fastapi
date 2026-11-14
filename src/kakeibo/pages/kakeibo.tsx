@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./kakeibo.css";
 import type {
   ExpenseDisplayItem,
@@ -24,6 +24,7 @@ const Kakeibo = () => {
   const [getLoading, setGetLoading] = useState(false);
   const [postError, setPostError] = useState<null | string>(null);
   const [postLoading, setPostLoading] = useState(false);
+  const isSubmitting = useRef(false);
 
   useEffect(() => {
     const expensesData = async () => {
@@ -50,9 +51,11 @@ const Kakeibo = () => {
   }, []);
 
   const saveExpense = async (FormatExpense: ExpenseFormItem) => {
-    if (expenseList === null || getLoading === true||postLoading===true) return;
+    if (expenseList === null || getLoading === true || isSubmitting.current===true)
+      return;
     try {
       setPostLoading(true);
+      isSubmitting.current=true;
       setPostError(null);
 
       if (editingExpense) {
@@ -76,6 +79,7 @@ const Kakeibo = () => {
       }
     } finally {
       setPostLoading(false);
+      isSubmitting.current=false;
     }
   };
   const filterList = () => {
@@ -108,7 +112,11 @@ const Kakeibo = () => {
       <h2>家計簿</h2>
       {/* フォーム */}
       {editingExpense === null ? (
-        <KakeiboForm saveExpense={saveExpense} postError={postError} postLoading={postLoading} />
+        <KakeiboForm
+          saveExpense={saveExpense}
+          postError={postError}
+          postLoading={postLoading}
+        />
       ) : (
         <div style={{ height: "200px" }}></div>
       )}

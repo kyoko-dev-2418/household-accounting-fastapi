@@ -1,7 +1,6 @@
 from schemas import ExpenseCreate, ExpenseResponse,ExpenseCategory
-from storage import create_expense,get_expenses,update_expense
-from fastapi import APIRouter
-from fastapi import HTTPException
+from storage import create_expense,get_expenses,update_expense,delete_expense
+from fastapi import HTTPException,Response,APIRouter
 
 router = APIRouter(
     prefix="/expenses"
@@ -31,3 +30,16 @@ def update_expense_api(expense_id:int,expense: ExpenseCreate):
         )
 
     return new_expense
+
+
+@router.delete("/{expense_id}",status_code=204)
+def delete_expense_api(expense_id:int):
+    deleted = delete_expense(expense_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Expense not found"
+        )
+
+    return Response(status_code=204)

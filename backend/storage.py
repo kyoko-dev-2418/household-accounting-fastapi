@@ -39,3 +39,14 @@ def update_expense(expense_id: int,expense: ExpenseCreate):
     new_expenses=[ExpenseResponse(id=n.id, **expense.model_dump()) if expense_id == n.id else n for n in expenses]
     expenses[:]=new_expenses
     return ExpenseResponse(id=expense_id, **expense.model_dump())
+
+
+def delete_expense(expense_id: int):
+    if not any(expense_id == n.id for n in expenses):
+        return False
+
+    expenses[:] = [
+        n for n in expenses if n.id != expense_id
+    ]
+
+    return True

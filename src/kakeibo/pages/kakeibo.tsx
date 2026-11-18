@@ -11,7 +11,12 @@ import ExpenseInputList from "../components/ExpenseInputList";
 import EditModal from "../components/editModal";
 import { transformExpenses, filteredExpenses } from "../utils/utils";
 import { selectCategoryLabels } from "../constants/kakeiboConstants";
-import { addExpense, editExpense, fetchExpenses } from "../api/kakeiboApi";
+import {
+  addExpense,
+  deleteExpense,
+  editExpense,
+  fetchExpenses,
+} from "../api/kakeiboApi";
 
 const Kakeibo = () => {
   const [selectedCategory, setSelectedCategory] =
@@ -25,7 +30,8 @@ const Kakeibo = () => {
   const [postError, setPostError] = useState<null | string>(null);
   const [postLoading, setPostLoading] = useState(false);
   const isSubmitting = useRef(false);
-
+  const [deleteError, setDeleteError] = useState<null | string>(null);
+  const isDeleting = useRef(false);
   useEffect(() => {
     const expensesData = async () => {
       try {
@@ -102,11 +108,24 @@ const Kakeibo = () => {
     setEditingExpense(null);
   };
 
-  const handleDeleteItem = (id: number) => {
-    if (expenseList === null || getLoading === true) return;
-    const newItem = expenseList.filter((item) => item.id !== id);
-    localStorage.setItem("kakeibo", JSON.stringify(newItem));
-    return setExpenseList(newItem);
+  const handleDeleteItem = async (id: number) => {
+    if (expenseList === null || getLoading === true||isDeleting.current===true) return;
+    try {
+      setDeleteError(null);
+      isDeleting.current=true;
+      await deleteExpense(id);
+      const newItem = expenseList.filter((item) => item.id !== id);
+      // localStorage.setItem("kakeibo", JSON.stringify(newItem));
+      setExpenseList(newItem);
+    } catch (err) {
+      if (err instanceof Error) {
+        setDeleteError("削除に失敗しました。");
+      } else {
+        setDeleteError("予想外のエラーが発生し、削除に失敗しました。");
+      }
+    }finally{
+      isDeleting.current=false
+    }
   };
 
   const list = filterList();
@@ -153,6 +172,7 @@ const Kakeibo = () => {
           保存項目はありません
         </p>
       )}
+      {deleteError !== null && <p>{deleteError}</p>}
 
       {/* 編集フォーム */}
       {editingExpense !== null && (

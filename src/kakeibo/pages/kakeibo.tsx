@@ -11,7 +11,7 @@ import ExpenseInputList from "../components/ExpenseInputList";
 import EditModal from "../components/editModal";
 import { transformExpenses, filteredExpenses } from "../utils/utils";
 import { selectCategoryLabels } from "../constants/kakeiboConstants";
-import { addExpense, fetchExpenses } from "../api/kakeiboApi";
+import { addExpense, editExpense, fetchExpenses } from "../api/kakeiboApi";
 
 const Kakeibo = () => {
   const [selectedCategory, setSelectedCategory] =
@@ -50,36 +50,39 @@ const Kakeibo = () => {
     expensesData();
   }, []);
 
-  const saveExpense = async (FormatExpense: ExpenseFormItem) => {
-    if (expenseList === null || getLoading === true || isSubmitting.current===true)
+  const saveExpense = async (formatExpense: ExpenseFormItem) => {
+    if (
+      expenseList === null ||
+      getLoading === true ||
+      isSubmitting.current === true
+    )
       return;
+
     try {
       setPostLoading(true);
-      isSubmitting.current=true;
+      isSubmitting.current = true;
       setPostError(null);
 
       if (editingExpense) {
+        const editData = await editExpense(editingExpense.id, formatExpense);
         const nextExpenseList = expenseList.map((item) => {
-          return editingExpense.id === item.id
-            ? { ...FormatExpense, id: editingExpense.id }
-            : item;
+          return editingExpense.id === item.id ? editData : item;
         });
         setExpenseList(nextExpenseList);
         setEditingExpense(null);
-        localStorage.setItem("kakeibo", JSON.stringify(nextExpenseList));
+      } else {
+        const data = await addExpense(formatExpense);
+        setExpenseList([...expenseList, data]);
       }
-
-      const data = await addExpense(FormatExpense);
-      setExpenseList([...expenseList, data]);
     } catch (err) {
       if (err instanceof Error) {
-        setGetError("保存が失敗しました。");
+        setPostError("保存が失敗しました。");
       } else {
-        setGetError("予想外のエラーが発生し、保存が失敗しました。");
+        setPostError("予想外のエラーが発生し、保存が失敗しました。");
       }
     } finally {
       setPostLoading(false);
-      isSubmitting.current=false;
+      isSubmitting.current = false;
     }
   };
   const filterList = () => {

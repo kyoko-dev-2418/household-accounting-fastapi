@@ -11,7 +11,12 @@ import ExpenseInputList from "../components/ExpenseInputList";
 import EditModal from "../components/editModal";
 import { transformExpenses, filteredExpenses } from "../utils/utils";
 import { selectCategoryLabels } from "../constants/kakeiboConstants";
-import { addExpense, fetchExpenses } from "../api/kakeiboApi";
+import {
+  addExpense,
+  deleteExpense,
+  editExpense,
+  fetchExpenses,
+} from "../api/kakeiboApi";
 
 const Kakeibo = () => {
   const [selectedCategory, setSelectedCategory] =
@@ -25,7 +30,8 @@ const Kakeibo = () => {
   const [postError, setPostError] = useState<null | string>(null);
   const [postLoading, setPostLoading] = useState(false);
   const isSubmitting = useRef(false);
-
+  const [deleteError, setDeleteError] = useState<null | string>(null);
+  const isDeleting = useRef(false);
   useEffect(() => {
     const expensesData = async () => {
       try {
@@ -50,36 +56,39 @@ const Kakeibo = () => {
     expensesData();
   }, []);
 
-  const saveExpense = async (FormatExpense: ExpenseFormItem) => {
-    if (expenseList === null || getLoading === true || isSubmitting.current===true)
+  const saveExpense = async (formatExpense: ExpenseFormItem) => {
+    if (
+      expenseList === null ||
+      getLoading === true ||
+      isSubmitting.current === true
+    )
       return;
+
     try {
       setPostLoading(true);
-      isSubmitting.current=true;
+      isSubmitting.current = true;
       setPostError(null);
 
       if (editingExpense) {
+        const editData = await editExpense(editingExpense.id, formatExpense);
         const nextExpenseList = expenseList.map((item) => {
-          return editingExpense.id === item.id
-            ? { ...FormatExpense, id: editingExpense.id }
-            : item;
+          return editingExpense.id === item.id ? editData : item;
         });
         setExpenseList(nextExpenseList);
         setEditingExpense(null);
-        localStorage.setItem("kakeibo", JSON.stringify(nextExpenseList));
+      } else {
+        const data = await addExpense(formatExpense);
+        setExpenseList([...expenseList, data]);
       }
-
-      const data = await addExpense(FormatExpense);
-      setExpenseList([...expenseList, data]);
     } catch (err) {
       if (err instanceof Error) {
-        setGetError("保存が失敗しました。");
+        setPostError("保存が失敗しました。");
       } else {
-        setGetError("予想外のエラーが発生し、保存が失敗しました。");
+        setPostError("予想外のエラーが発生し、保存が失敗しました。");
       }
     } finally {
       setPostLoading(false);
-      isSubmitting.current=false;
+      isSubmitting.current = false;
     }
   };
   const filterList = () => {
@@ -99,11 +108,28 @@ const Kakeibo = () => {
     setEditingExpense(null);
   };
 
-  const handleDeleteItem = (id: number) => {
-    if (expenseList === null || getLoading === true) return;
-    const newItem = expenseList.filter((item) => item.id !== id);
-    localStorage.setItem("kakeibo", JSON.stringify(newItem));
-    return setExpenseList(newItem);
+  const handleDeleteItem = async (id: number) => {
+    if (
+      expenseList === null ||
+      getLoading === true ||
+      isDeleting.current === true
+    )
+      return;
+    try {
+      setDeleteError(null);
+      isDeleting.current = true;
+      await deleteExpense(id);
+      const newItem = expenseList.filter((item) => item.id !== id);
+      setExpenseList(newItem);
+    } catch (err) {
+      if (err instanceof Error) {
+        setDeleteError("削除に失敗しました。");
+      } else {
+        setDeleteError("予想外のエラーが発生し、削除に失敗しました。");
+      }
+    } finally {
+      isDeleting.current = false;
+    }
   };
 
   const list = filterList();
@@ -150,6 +176,7 @@ const Kakeibo = () => {
           保存項目はありません
         </p>
       )}
+      {deleteError !== null && <p>{deleteError}</p>}
 
       {/* 編集フォーム */}
       {editingExpense !== null && (

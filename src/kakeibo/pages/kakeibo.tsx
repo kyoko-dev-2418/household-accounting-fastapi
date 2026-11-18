@@ -109,13 +109,17 @@ const Kakeibo = () => {
   };
 
   const handleDeleteItem = async (id: number) => {
-    if (expenseList === null || getLoading === true||isDeleting.current===true) return;
+    if (
+      expenseList === null ||
+      getLoading === true ||
+      isDeleting.current === true
+    )
+      return;
     try {
       setDeleteError(null);
-      isDeleting.current=true;
+      isDeleting.current = true;
       await deleteExpense(id);
       const newItem = expenseList.filter((item) => item.id !== id);
-      // localStorage.setItem("kakeibo", JSON.stringify(newItem));
       setExpenseList(newItem);
     } catch (err) {
       if (err instanceof Error) {
@@ -123,8 +127,8 @@ const Kakeibo = () => {
       } else {
         setDeleteError("予想外のエラーが発生し、削除に失敗しました。");
       }
-    }finally{
-      isDeleting.current=false
+    } finally {
+      isDeleting.current = false;
     }
   };
 

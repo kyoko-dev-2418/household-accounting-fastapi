@@ -16,21 +16,7 @@ export const formatDate = (expenseDay: string) => {
   return `${year}/${month}/${day}`;
 };
 
-export const getExpenseFromStorage = (): ExpenseItem[] => {
-  try {
-    const raw = localStorage.getItem("kakeibo");
 
-    if (!raw) return [];
-    const data = JSON.parse(raw);
-    if (Array.isArray(data)) {
-      return data;
-    } else {
-      return [];
-    }
-  } catch {
-    return [];
-  }
-};
 
 
 export const validate = ({ day, title, amount, category }: validateProps) => {

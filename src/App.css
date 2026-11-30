@@ -57,12 +57,7 @@ button:hover{
 .checked{
   text-decoration: line-through;
 }
-.todo_list{
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  border-bottom: 1px solid #ccc;
-}
+
 .header{
   display: flex;
   justify-content: center;
